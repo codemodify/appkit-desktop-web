@@ -39,6 +39,7 @@ func ParseCLIConfig(args []string) (thin.Config, Renderer, bool, error) {
 		minimizeToTray = fs.Bool("minimize-to-tray", false, "hide to tray when minimized (requires --tray)")
 		closeToTray    = fs.Bool("close-to-tray", true, "hide to tray on close instead of quitting (requires --tray)")
 		trayIcon       = fs.String("tray-icon", "", "path to tray/window icon (default: site favicon.ico)")
+		dataFolder     = fs.String("data-folder", "", "folder for profile and housekeeping data across restarts")
 	)
 
 	if err := fs.Parse(args[1:]); err != nil {
@@ -62,7 +63,8 @@ func ParseCLIConfig(args []string) (thin.Config, Renderer, bool, error) {
 		Height:   *height,
 		Debug:    *debug,
 		Tray:     *tray,
-		TrayIcon: *trayIcon,
+		TrayIcon:   *trayIcon,
+		DataFolder: *dataFolder,
 	}
 	if *tray {
 		cfg.MinimizeToTray = thin.BoolPtr(*minimizeToTray)
@@ -140,4 +142,6 @@ func printCLIUsage(prog string, w io.Writer) {
 	fmt.Fprintln(w, "        hide to tray on close instead of quitting (requires -tray, default true)")
 	fmt.Fprintln(w, "  -tray-icon string")
 	fmt.Fprintln(w, "        path to tray/window icon (default: site favicon.ico)")
+	fmt.Fprintln(w, "  -data-folder string")
+	fmt.Fprintln(w, "        folder for browser profile and housekeeping data across restarts")
 }

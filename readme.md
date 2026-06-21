@@ -1,5 +1,5 @@
 # usage
-- `appkit-desktop-web https://example.com`
+- `appkit-desktop-web --tray --data-folder ~/.local/share/my-app https://example.com`
 
 # appkit-desktop-web
 - Driver and spec for desktop apps whose UI is a web page (local or remote URL).
@@ -68,7 +68,7 @@ A native renderer crash (e.g. WebKit segfault) terminates the worker, not the dr
 | `--minimize-to-tray` | `false` | Minimize hides to tray (requires `--tray`) |
 | `--close-to-tray` | `true` | Close hides to tray instead of quitting (requires `--tray`) |
 | `--tray-icon` | `favicon.ico` | Custom tray/window icon path |
-
+| `--data-folder` | — | Persistent profile + housekeeping directory |
 
 ## Build All
 - `./build.sh --release`

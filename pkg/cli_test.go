@@ -93,4 +93,21 @@ func TestPrintCLIUsage(t *testing.T) {
 	if !strings.Contains(buf.String(), "-renderer") {
 		t.Fatalf("usage missing renderer flag: %q", buf.String())
 	}
+	if !strings.Contains(buf.String(), "-data-folder") {
+		t.Fatalf("usage missing data-folder flag: %q", buf.String())
+	}
+}
+
+func TestParseCLIConfigDataFolder(t *testing.T) {
+	cfg, _, _, err := ParseCLIConfig([]string{
+		"appkit-desktop-web",
+		"--data-folder", "/tmp/my-app-data",
+		"https://example.com",
+	})
+	if err != nil {
+		t.Fatalf("ParseCLIConfig() error = %v", err)
+	}
+	if cfg.DataFolder != "/tmp/my-app-data" {
+		t.Fatalf("DataFolder = %q", cfg.DataFolder)
+	}
 }
