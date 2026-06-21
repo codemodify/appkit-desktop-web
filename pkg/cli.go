@@ -1,0 +1,143 @@
+package pkg
+
+import (
+	"flag"
+	"fmt"
+	"io"
+	"os"
+
+	thin "github.com/codemodify/appkit-desktop-web-thin/pkg"
+)
+
+const CLIName = "appkit-desktop-web"
+
+// RunCLI parses command-line arguments and opens the requested URL.
+// It is intended to be called from main with os.Args.
+//
+// Exit codes: 0 success, 1 runtime error, 2 usage error.
+func RunCLI(args []string) int {
+	if len(args) >= 2 && args[1] == WorkerFlag {
+		return runWorkerCLI(args[2:], os.Stderr)
+	}
+	return runSupervisorCLI(args, os.Stderr)
+}
+
+// ParseCLIConfig parses flags and returns a Config, renderer, and whether
+// to run in-process. Intended for tools that want CLI parsing without executing.
+func ParseCLIConfig(args []string) (thin.Config, Renderer, bool, error) {
+	fs := flag.NewFlagSet(args[0], flag.ContinueOnError)
+	fs.SetOutput(io.Discard)
+
+	var (
+		renderer       = fs.String("renderer", string(RendererThin), "renderer backend: thin or fat")
+		title          = fs.String("title", "", "window title (default: URL host)")
+		width          = fs.Int("width", thin.DefaultWidth, "window width in pixels")
+		height         = fs.Int("height", thin.DefaultHeight, "window height in pixels")
+		debug          = fs.Bool("debug", false, "enable devtools when supported")
+		inProcess      = fs.Bool("in-process", false, "run webview in this process (no crash isolation)")
+		tray           = fs.Bool("tray", false, "show a system tray icon")
+		minimizeToTray = fs.Bool("minimize-to-tray", false, "hide to tray when minimized (requires --tray)")
+		closeToTray    = fs.Bool("close-to-tray", true, "hide to tray on close instead of quitting (requires --tray)")
+		trayIcon       = fs.String("tray-icon", "", "path to tray/window icon (default: site favicon.ico)")
+	)
+
+	if err := fs.Parse(args[1:]); err != nil {
+		return thin.Config{}, "", false, err
+	}
+
+	rest := fs.Args()
+	if len(rest) != 1 {
+		return thin.Config{}, "", false, fmt.Errorf("usage: %s [flags] <url>", args[0])
+	}
+
+	r, err := ParseRenderer(*renderer)
+	if err != nil {
+		return thin.Config{}, "", false, err
+	}
+
+	cfg := thin.Config{
+		URL:      rest[0],
+		Title:    *title,
+		Width:    *width,
+		Height:   *height,
+		Debug:    *debug,
+		Tray:     *tray,
+		TrayIcon: *trayIcon,
+	}
+	if *tray {
+		cfg.MinimizeToTray = thin.BoolPtr(*minimizeToTray)
+		cfg.CloseToTray = thin.BoolPtr(*closeToTray)
+	}
+
+	return cfg, r, *inProcess, nil
+}
+
+func runSupervisorCLI(args []string, stderr io.Writer) int {
+	cfg, renderer, inProcess, err := ParseCLIConfig(args)
+	if err != nil {
+		printCLIUsage(args[0], stderr)
+		fmt.Fprintf(stderr, "%s: %v\n", CLIName, err)
+		return 2
+	}
+
+	if inProcess {
+		err = RunInProcess(cfg, renderer)
+	} else {
+		err = Run(cfg, renderer)
+	}
+	if err != nil {
+		fmt.Fprintf(stderr, "%s: %v\n", CLIName, err)
+		return 1
+	}
+	return 0
+}
+
+func runWorkerCLI(args []string, stderr io.Writer) int {
+	if len(args) != 2 {
+		fmt.Fprintf(stderr, "%s: %s expects <renderer> <json-config>\n", CLIName, WorkerFlag)
+		return 2
+	}
+
+	renderer, err := ParseRenderer(args[0])
+	if err != nil {
+		fmt.Fprintf(stderr, "%s: %v\n", CLIName, err)
+		return 2
+	}
+
+	cfg, err := ParseWorkerConfig(args[1])
+	if err != nil {
+		fmt.Fprintf(stderr, "%s: %v\n", CLIName, err)
+		return 2
+	}
+
+	if err := RunInProcess(cfg, renderer); err != nil {
+		fmt.Fprintf(stderr, "%s: %v\n", CLIName, err)
+		return 1
+	}
+	return 0
+}
+
+func printCLIUsage(prog string, w io.Writer) {
+	fmt.Fprintf(w, "Usage: %s [flags] <url>\n\n", prog)
+	fmt.Fprintln(w, "Open a URL in a desktop webview window.")
+	fmt.Fprintln(w)
+	fmt.Fprintln(w, "Flags:")
+	fmt.Fprintln(w, "  -renderer string")
+	fmt.Fprintln(w, "        renderer backend: thin or fat (default thin)")
+	fmt.Fprintln(w, "  -title string")
+	fmt.Fprintln(w, "        window title (default: URL host)")
+	fmt.Fprintf(w, "  -width int\n        window width in pixels (default %d)\n", thin.DefaultWidth)
+	fmt.Fprintf(w, "  -height int\n        window height in pixels (default %d)\n", thin.DefaultHeight)
+	fmt.Fprintln(w, "  -debug")
+	fmt.Fprintln(w, "        enable devtools when supported")
+	fmt.Fprintln(w, "  -in-process")
+	fmt.Fprintln(w, "        run webview in this process (no crash isolation)")
+	fmt.Fprintln(w, "  -tray")
+	fmt.Fprintln(w, "        show a system tray icon")
+	fmt.Fprintln(w, "  -minimize-to-tray")
+	fmt.Fprintln(w, "        hide to tray when minimized (requires -tray)")
+	fmt.Fprintln(w, "  -close-to-tray")
+	fmt.Fprintln(w, "        hide to tray on close instead of quitting (requires -tray, default true)")
+	fmt.Fprintln(w, "  -tray-icon string")
+	fmt.Fprintln(w, "        path to tray/window icon (default: site favicon.ico)")
+}
