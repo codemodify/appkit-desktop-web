@@ -40,6 +40,7 @@ func ParseCLIConfig(args []string) (thin.Config, Renderer, bool, error) {
 		closeToTray    = fs.Bool("close-to-tray", true, "hide to tray on close instead of quitting (requires --tray)")
 		trayIcon       = fs.String("tray-icon", "", "path to tray/window icon (default: site favicon.ico)")
 		dataFolder     = fs.String("data-folder", "", "folder for profile and housekeeping data across restarts")
+		gpuMode        = fs.Bool("gpu-mode", true, "use hardware-accelerated WebKit rendering (Linux)")
 	)
 
 	if err := fs.Parse(args[1:]); err != nil {
@@ -57,14 +58,15 @@ func ParseCLIConfig(args []string) (thin.Config, Renderer, bool, error) {
 	}
 
 	cfg := thin.Config{
-		URL:      rest[0],
-		Title:    *title,
-		Width:    *width,
-		Height:   *height,
-		Debug:    *debug,
-		Tray:     *tray,
+		URL:        rest[0],
+		Title:      *title,
+		Width:      *width,
+		Height:     *height,
+		Debug:      *debug,
+		Tray:       *tray,
 		TrayIcon:   *trayIcon,
 		DataFolder: *dataFolder,
+		GPUMode:    thin.BoolPtr(*gpuMode),
 	}
 	if *tray {
 		cfg.MinimizeToTray = thin.BoolPtr(*minimizeToTray)
@@ -144,4 +146,6 @@ func printCLIUsage(prog string, w io.Writer) {
 	fmt.Fprintln(w, "        path to tray/window icon (default: site favicon.ico)")
 	fmt.Fprintln(w, "  -data-folder string")
 	fmt.Fprintln(w, "        folder for browser profile and housekeeping data across restarts")
+	fmt.Fprintln(w, "  -gpu-mode")
+	fmt.Fprintln(w, "        use hardware-accelerated WebKit rendering (default true; Linux)")
 }

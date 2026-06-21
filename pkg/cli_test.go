@@ -43,6 +43,33 @@ func TestParseCLIConfig(t *testing.T) {
 	}
 }
 
+func TestParseCLIConfigGPUModeDefault(t *testing.T) {
+	cfg, _, _, err := ParseCLIConfig([]string{
+		"appkit-desktop-web",
+		"https://example.com",
+	})
+	if err != nil {
+		t.Fatalf("ParseCLIConfig() error = %v", err)
+	}
+	if !cfg.GPUModeEnabled() {
+		t.Fatal("GPUModeEnabled() = false, want true")
+	}
+}
+
+func TestParseCLIConfigGPUModeDisabled(t *testing.T) {
+	cfg, _, _, err := ParseCLIConfig([]string{
+		"appkit-desktop-web",
+		"--gpu-mode=false",
+		"https://example.com",
+	})
+	if err != nil {
+		t.Fatalf("ParseCLIConfig() error = %v", err)
+	}
+	if cfg.GPUModeEnabled() {
+		t.Fatal("GPUModeEnabled() = true, want false")
+	}
+}
+
 func TestParseCLIConfigDefaultRenderer(t *testing.T) {
 	_, renderer, _, err := ParseCLIConfig([]string{
 		"appkit-desktop-web",
