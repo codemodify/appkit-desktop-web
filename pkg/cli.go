@@ -29,7 +29,8 @@ func ParseCLIConfig(args []string) (thin.Config, Renderer, bool, error) {
 	fs.SetOutput(io.Discard)
 
 	var (
-		renderer       = fs.String("renderer", string(RendererThin), "renderer backend: thin or fat")
+		urlFlag        = fs.String("url", "", "URL to open (http(s):// or file://)")
+		renderer       = fs.String("renderer", string(DefaultRenderer()), "renderer backend: thin or fat")
 		title          = fs.String("title", "", "window title (default: URL host)")
 		width          = fs.Int("width", thin.DefaultWidth, "window width in pixels")
 		height         = fs.Int("height", thin.DefaultHeight, "window height in pixels")
@@ -40,16 +41,15 @@ func ParseCLIConfig(args []string) (thin.Config, Renderer, bool, error) {
 		closeToTray    = fs.Bool("close-to-tray", true, "hide to tray on close instead of quitting (requires --tray)")
 		trayIcon       = fs.String("tray-icon", "", "path to tray/window icon (default: site favicon.ico)")
 		dataFolder     = fs.String("data-folder", "", "folder for profile and housekeeping data across restarts")
-		gpuMode        = fs.Bool("gpu-mode", true, "use hardware-accelerated WebKit rendering (Linux)")
+		useGPU         = fs.Bool("use-gpu", true, "use hardware-accelerated rendering (WebKit on thin, CEF on fat)")
 	)
 
 	if err := fs.Parse(args[1:]); err != nil {
 		return thin.Config{}, "", false, err
 	}
 
-	rest := fs.Args()
-	if len(rest) != 1 {
-		return thin.Config{}, "", false, fmt.Errorf("usage: %s [flags] <url>", args[0])
+	if len(fs.Args()) > 0 {
+		return thin.Config{}, "", false, fmt.Errorf("unexpected arguments: %v (use --url)", fs.Args())
 	}
 
 	r, err := ParseRenderer(*renderer)
@@ -58,7 +58,7 @@ func ParseCLIConfig(args []string) (thin.Config, Renderer, bool, error) {
 	}
 
 	cfg := thin.Config{
-		URL:        rest[0],
+		URL:        *urlFlag,
 		Title:      *title,
 		Width:      *width,
 		Height:     *height,
@@ -66,11 +66,15 @@ func ParseCLIConfig(args []string) (thin.Config, Renderer, bool, error) {
 		Tray:       *tray,
 		TrayIcon:   *trayIcon,
 		DataFolder: *dataFolder,
-		GPUMode:    thin.BoolPtr(*gpuMode),
+		GPUMode:    thin.BoolPtr(*useGPU),
 	}
 	if *tray {
 		cfg.MinimizeToTray = thin.BoolPtr(*minimizeToTray)
 		cfg.CloseToTray = thin.BoolPtr(*closeToTray)
+	}
+
+	if err := cfg.Validate(); err != nil {
+		return thin.Config{}, "", false, err
 	}
 
 	return cfg, r, *inProcess, nil
@@ -122,10 +126,12 @@ func runWorkerCLI(args []string, stderr io.Writer) int {
 }
 
 func printCLIUsage(prog string, w io.Writer) {
-	fmt.Fprintf(w, "Usage: %s [flags] <url>\n\n", prog)
+	fmt.Fprintf(w, "Usage: %s [flags]\n\n", prog)
 	fmt.Fprintln(w, "Open a URL in a desktop webview window.")
 	fmt.Fprintln(w)
 	fmt.Fprintln(w, "Flags:")
+	fmt.Fprintln(w, "  -url string")
+	fmt.Fprintln(w, "        URL to open (http(s):// or file://) (required)")
 	fmt.Fprintln(w, "  -renderer string")
 	fmt.Fprintln(w, "        renderer backend: thin or fat (default thin)")
 	fmt.Fprintln(w, "  -title string")
@@ -146,6 +152,6 @@ func printCLIUsage(prog string, w io.Writer) {
 	fmt.Fprintln(w, "        path to tray/window icon (default: site favicon.ico)")
 	fmt.Fprintln(w, "  -data-folder string")
 	fmt.Fprintln(w, "        folder for browser profile and housekeeping data across restarts")
-	fmt.Fprintln(w, "  -gpu-mode")
-	fmt.Fprintln(w, "        use hardware-accelerated WebKit rendering (default true; Linux)")
+	fmt.Fprintln(w, "  -use-gpu")
+	fmt.Fprintln(w, "        use hardware-accelerated rendering (default true)")
 }

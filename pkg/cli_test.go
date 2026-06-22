@@ -9,12 +9,12 @@ import (
 func TestParseCLIConfig(t *testing.T) {
 	cfg, renderer, inProcess, err := ParseCLIConfig([]string{
 		"appkit-desktop-web",
+		"--url", "https://example.com",
 		"--renderer", "thin",
 		"--title", "Example",
 		"--width", "800",
 		"--tray",
 		"--minimize-to-tray",
-		"https://example.com",
 	})
 	if err != nil {
 		t.Fatalf("ParseCLIConfig() error = %v", err)
@@ -43,10 +43,10 @@ func TestParseCLIConfig(t *testing.T) {
 	}
 }
 
-func TestParseCLIConfigGPUModeDefault(t *testing.T) {
+func TestParseCLIConfigUseGPUDefault(t *testing.T) {
 	cfg, _, _, err := ParseCLIConfig([]string{
 		"appkit-desktop-web",
-		"https://example.com",
+		"--url", "https://example.com",
 	})
 	if err != nil {
 		t.Fatalf("ParseCLIConfig() error = %v", err)
@@ -56,11 +56,11 @@ func TestParseCLIConfigGPUModeDefault(t *testing.T) {
 	}
 }
 
-func TestParseCLIConfigGPUModeDisabled(t *testing.T) {
+func TestParseCLIConfigUseGPUDisabled(t *testing.T) {
 	cfg, _, _, err := ParseCLIConfig([]string{
 		"appkit-desktop-web",
-		"--gpu-mode=false",
-		"https://example.com",
+		"--url", "https://example.com",
+		"--use-gpu=false",
 	})
 	if err != nil {
 		t.Fatalf("ParseCLIConfig() error = %v", err)
@@ -73,7 +73,7 @@ func TestParseCLIConfigGPUModeDisabled(t *testing.T) {
 func TestParseCLIConfigDefaultRenderer(t *testing.T) {
 	_, renderer, _, err := ParseCLIConfig([]string{
 		"appkit-desktop-web",
-		"https://example.com",
+		"--url", "https://example.com",
 	})
 	if err != nil {
 		t.Fatalf("ParseCLIConfig() error = %v", err)
@@ -83,11 +83,11 @@ func TestParseCLIConfigDefaultRenderer(t *testing.T) {
 	}
 }
 
-func TestParseCLIConfigRejectsFatForNow(t *testing.T) {
+func TestParseCLIConfigFatRenderer(t *testing.T) {
 	_, renderer, _, err := ParseCLIConfig([]string{
 		"appkit-desktop-web",
+		"--url", "https://example.com",
 		"--renderer", "fat",
-		"https://example.com",
 	})
 	if err != nil {
 		t.Fatalf("ParseCLIConfig() error = %v", err)
@@ -104,6 +104,19 @@ func TestParseCLIConfigRequiresURL(t *testing.T) {
 	}
 }
 
+func TestParseCLIConfigRejectsPositionalURL(t *testing.T) {
+	_, _, _, err := ParseCLIConfig([]string{
+		"appkit-desktop-web",
+		"https://example.com",
+	})
+	if err == nil {
+		t.Fatal("ParseCLIConfig() expected error for positional URL")
+	}
+	if !strings.Contains(err.Error(), "--url") {
+		t.Fatalf("error = %v, want mention of --url", err)
+	}
+}
+
 func TestRunCLIWorkerUsage(t *testing.T) {
 	code := RunCLI([]string{"appkit-desktop-web", WorkerFlag})
 	if code != 2 {
@@ -117,6 +130,9 @@ func TestPrintCLIUsage(t *testing.T) {
 	if !strings.Contains(buf.String(), "Usage: appkit-desktop-web") {
 		t.Fatalf("usage missing: %q", buf.String())
 	}
+	if !strings.Contains(buf.String(), "-url") {
+		t.Fatalf("usage missing url flag: %q", buf.String())
+	}
 	if !strings.Contains(buf.String(), "-renderer") {
 		t.Fatalf("usage missing renderer flag: %q", buf.String())
 	}
@@ -128,8 +144,8 @@ func TestPrintCLIUsage(t *testing.T) {
 func TestParseCLIConfigDataFolder(t *testing.T) {
 	cfg, _, _, err := ParseCLIConfig([]string{
 		"appkit-desktop-web",
+		"--url", "https://example.com",
 		"--data-folder", "/tmp/my-app-data",
-		"https://example.com",
 	})
 	if err != nil {
 		t.Fatalf("ParseCLIConfig() error = %v", err)

@@ -1,3 +1,4 @@
 
-/dist
+/dist-thin
+/dist-fat
 ./appkit-desktop-web

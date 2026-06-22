@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Cross-platform build for appkit-desktop-web (driver + thin renderer).
+# Cross-platform build for appkit-desktop-web (driver + thin renderer only).
+# Builds cmd/appkit-desktop-web — does not link appkit-desktop-web-fat or CEF.
 #
 # Usage:
-#   ./build.sh              # build all targets for this host + cross targets
-#   ./build.sh --release    # stripped binaries
-#   ./build.sh --skip-tests # skip go test before building
+#   ./build-thin.sh              # build all targets for this host + cross targets
+#   ./build-thin.sh --release    # stripped binaries
+#   ./build-thin.sh --skip-tests # skip go test before building
 #
 # macOS binaries require CGO and must be built on macOS (or with osxcross).
 # Linux and Windows can be cross-compiled from any host.
@@ -16,7 +17,7 @@ cd "$root_dir"
 
 app_name="appkit-desktop-web"
 main_pkg="./cmd/appkit-desktop-web"
-out_dir="$root_dir/dist"
+out_dir="$root_dir/dist-thin"
 
 release=0
 skip_tests=0
@@ -93,7 +94,7 @@ build_one() {
 		( cd "$dir" && sha256sum "$name" ) >> "$out_dir/SHA256SUMS"
 	fi
 
-	echo "    -> dist/${goos}-${goarch}/${name}"
+	echo "    -> dist-thin/${goos}-${goarch}/${name}"
 }
 
 echo "==> output: $out_dir"
@@ -124,7 +125,7 @@ build_darwin() {
 		mkdir -p "$dir"
 		env CGO_ENABLED=1 GOOS=darwin GOARCH="$goarch" CC="$cc" \
 			go build -ldflags="${ldflags[*]}" -o "$dir/$name" "$main_pkg"
-		echo "    -> dist/darwin-${goarch}/${name}"
+		echo "    -> dist-thin/darwin-${goarch}/${name}"
 		return
 	fi
 	echo "==> skipping darwin/${goarch} (needs macOS host or osxcross; CGO required)"
@@ -143,5 +144,5 @@ echo "done. artifacts:"
 find "$out_dir" -maxdepth 2 -type f ! -name SHA256SUMS | sort
 if [[ -f "$out_dir/SHA256SUMS" ]]; then
 	echo
-	echo "checksums: dist/SHA256SUMS"
+	echo "checksums: dist-thin/SHA256SUMS"
 fi
